@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolPulse — Solana Long-Tail Token Risk &amp; Wallet Rent Intelligence</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-mark">◎</div>
+        <div>
+          <h1>SolPulse</h1>
+          <p class="tagline">Solana Long-Tail Token Risk Scanner &amp; Wallet Rent Diagnostic</p>
+        </div>
+      </div>
+      <div class="network-controls">
+        <a class="cg-badge" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">🦎 Data by CoinGecko API</a>
+        <select id="networkSelect" aria-label="Solana Network">
+          <option value="mainnet">Mainnet-Beta</option>
+          <option value="devnet">Devnet</option>
+        </select>
+        <span id="rpcBadge" class="status-pill">Ready</span>
+      </div>
+    </header>
+
+    <!-- SECTION 1: CoinGecko Long-Tail Solana Pool Risk Scanner -->
+    <section class="card panel" style="margin-bottom: 18px;">
+      <div class="panel-head">
+        <div>
+          <h2>🔥 Live Solana Long-Tail Pool Risk Scanner <span class="tag tag-active">CoinGecko Onchain API</span></h2>
+          <p class="muted">Real-time liquidity depth, volume-to-liquidity ratio, buy/sell imbalance &amp; heuristic risk scoring for trending Solana pools.</p>
+        </div>
+        <div class="panel-actions">
+          <button id="refreshPoolsBtn" class="btn-primary">Refresh Live Pools</button>
+          <button id="exportPoolsBtn" class="btn-secondary" disabled>Export Pools CSV</button>
+        </div>
+      </div>
+
+      <div class="metrics-grid" style="margin-bottom: 10px;">
+        <div class="metric card">
+          <div class="metric-label">Scanned Solana Pools</div>
+          <div class="metric-value" id="cgPoolCount">—</div>
+          <div class="metric-sub" id="cgSourceSub">Data by CoinGecko API</div>
+        </div>
+        <div class="metric card highlight">
+          <div class="metric-label">Avg Pool Liquidity</div>
+          <div class="metric-value accent" id="cgAvgLiq">—</div>
+          <div class="metric-sub">Reserve USD depth</div>
+        </div>
+        <div class="metric card">
+          <div class="metric-label">Total 24h Volume</div>
+          <div class="metric-value" id="cgTotalVol">—</div>
+          <div class="metric-sub">Across scanned long-tail pools</div>
+        </div>
+        <div class="metric card">
+          <div class="metric-label">High-Risk Alerts</div>
+          <div class="metric-value" style="color: var(--warn);" id="cgHighRisk">—</div>
+          <div class="metric-sub">Thin liquidity or extreme churn</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pool / Pair</th>
+              <th>Price (USD)</th>
+              <th>24h Change</th>
+              <th>Liquidity (USD)</th>
+              <th>24h Volume</th>
+              <th>Buys / Sells (24h)</th>
+              <th>Risk Score</th>
+            </tr>
+          </thead>
+          <tbody id="poolsTableBody">
+            <tr><td colspan="7" class="empty-cell">Click "Refresh Live Pools" to fetch trending Solana long-tail pools via CoinGecko Onchain API.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Solana Wallet Rent & RPC Diagnostic -->
+    <section class="search-panel card">
+      <div class="input-row">
+        <input
+          id="walletInput"
+          type="text"
+          placeholder="Paste any Solana wallet address (Base58) to audit rent-locked empty SPL token accounts..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="scanBtn" class="btn-primary">Scan Wallet</button>
+      </div>
+      <div class="quick-row">
+        <span class="muted">Quick test:</span>
+        <button class="chip" data-raw="86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY">Toly (Mainnet)</button>
+        <button class="chip" data-raw="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4">Jupiter Program</button>
+        <button class="chip chip-outline" id="demoModeBtn">Load Offline Demo Snapshot</button>
+      </div>
+      <details class="rpc-advanced">
+        <summary>Optional API / RPC Settings (stored locally in your browser — never hardcoded)</summary>
+        <div class="rpc-row">
+          <input id="customRpcInput" type="url" placeholder="Custom Solana RPC URL (e.g. Helius / QuickNode)" />
+          <input id="cgApiKeyInput" type="password" placeholder="Optional CoinGecko Demo/Pro API Key (x-cg-demo-api-key)" />
+        </div>
+      </details>
+    </section>
+
+    <div id="errorBanner" class="banner error hidden"></div>
+    <div id="infoBanner" class="banner info hidden"></div>
+
+    <section class="metrics-grid" id="metricsGrid">
+      <div class="metric card">
+        <div class="metric-label">SOL Balance</div>
+        <div class="metric-value" id="solBalance">—</div>
+        <div class="metric-sub" id="lamportsSub">Lamports: —</div>
+      </div>
+      <div class="metric card highlight">
+        <div class="metric-label">Reclaimable Rent (Empty Accounts)</div>
+        <div class="metric-value accent" id="reclaimableSol">—</div>
+        <div class="metric-sub" id="emptyCountSub">0 zero-balance SPL token accounts</div>
+      </div>
+      <div class="metric card">
+        <div class="metric-label">Total SPL Token Accounts</div>
+        <div class="metric-value" id="totalTokens">—</div>
+        <div class="metric-sub" id="activeTokensSub">Active (non-zero): —</div>
+      </div>
+      <div class="metric card">
+        <div class="metric-label">RPC Latency &amp; Health</div>
+        <div class="metric-value" id="rpcLatency">—</div>
+        <div class="metric-sub" id="rpcEndpointSub">Idle</div>
+      </div>
+    </section>
+
+    <section class="split-grid">
+      <div class="card panel">
+        <div class="panel-head">
+          <div>
+            <h2>SPL Token Accounts &amp; Rent Audit</h2>
+            <p class="muted">Zero-balance accounts still lock ~0.002039 SOL in rent until closed.</p>
+          </div>
+          <div class="panel-actions">
+            <label class="toggle-label">
+              <input type="checkbox" id="onlyEmptyToggle" />
+              Only Empty
+            </label>
+            <button id="exportCsvBtn" class="btn-secondary" disabled>Export CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Token Mint</th>
+                <th>Balance</th>
+                <th>Rent Status</th>
+                <th>Est. Rent</th>
+              </tr>
+            </thead>
+            <tbody id="tokenTableBody">
+              <tr><td colspan="4" class="empty-cell">Enter a wallet address and click Scan Wallet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card panel">
+        <div class="panel-head">
+          <div>
+            <h2>Recent Signatures (Last 10)</h2>
+            <p class="muted">Confirmation status &amp; error diagnostics.</p>
+          </div>
+        </div>
+        <div class="tx-list" id="txList">
+          <div class="empty-cell">No transactions loaded yet.</div>
+        </div>
+
+        <div class="telemetry-box">
+          <h3>RPC &amp; CoinGecko API Resilience Log</h3>
+          <pre id="rpcLog">Ready. Waiting for scan...</pre>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>SolPulse · Built on Solana · <strong>Data by CoinGecko API</strong></span>
+      <span>100% Client-Side · Read-Only · Zero Hardcoded Keys</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
